@@ -145,7 +145,7 @@ color: rgb(255, 0, 127);</string>
          </font>
         </property>
         <property name="focusPolicy">
-         <enum>Qt::NoFocus</enum>
+         <enum>Qt::ClickFocus</enum>
         </property>
         <property name="statusTip">
          <string>Enter To Do</string>
@@ -154,7 +154,7 @@ color: rgb(255, 0, 127);</string>
          <bool>false</bool>
         </property>
         <property name="text">
-         <string>Enter To Do</string>
+         <string/>
         </property>
         <property name="alignment">
          <set>Qt::AlignCenter</set>
