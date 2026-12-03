@@ -18,7 +18,7 @@ class MyThirdTry(QAbstractTableModel):
 
     def data(self,index,role=Qt.ItemDataRole.DisplayRole):
         if role == Qt.ItemDataRole.DisplayRole:
-             status,text = self.todos[index.row()]
+             status,text = self.todos[index.row()][index.column()]
              return text
         return None
 
