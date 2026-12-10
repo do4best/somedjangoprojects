@@ -1,5 +1,6 @@
+from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QMainWindow, QApplication
-import sys
+import sys,random
 
 class MyMain(QMainWindow):
     def __init__(self):
@@ -14,3 +15,6 @@ def runMain(myname):
     myMain = myname()
     myMain.show()
     app.exec()
+
+def randomColor(self):
+    color = QColor(random.randint(0, 255), random.randint(0, 255), random.randint(0, 255))
