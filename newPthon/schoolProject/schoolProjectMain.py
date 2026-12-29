@@ -16,7 +16,7 @@ class MainWindow(QWidget):
         self.db = db
 
         # Keep your existing GUI initialization here
-        super().__init__()
+
         self.ui = Ui_Form()
         self.ui.setupUi(self)
         self.studentId = self.ui.student_id
@@ -42,7 +42,7 @@ class MainWindow(QWidget):
 
         #intiliaze signal slot
         self.init_signal_slot()
-        self.search_info()
+        # self.search_info()
         self.update_state_city()
         self.setup_table()
 
@@ -57,6 +57,9 @@ class MainWindow(QWidget):
 
     def setup_table(self):
         self.model = QSqlTableModel(self,self.db)
+        self.model.setEditStrategy(
+            QSqlTableModel.EditStrategy.OnManualSubmit
+        )
 
         self.model.setTable("students")
 
@@ -100,7 +103,7 @@ class MainWindow(QWidget):
     def update_state_city(self):
         pass
     def add_info(self):
-        def add_info(self):
+
             first_name = self.firstName.text().strip()
             last_name = self.lastName.text().strip()
             email = self.email.text().strip()
@@ -149,42 +152,58 @@ class MainWindow(QWidget):
         self.email.clear()
         self.city.clear()
         self.state.clear()
+
     def update_info(self):
+        selected_row = self.result_table.currentIndex().row()
 
-            selected_row = self.result_table.currentIndex().row()
+        if selected_row < 0:
+            QMessageBox.warning(
+                self,
+                "Update Error",
+                "Please select a student first."
+            )
+            return
 
-            if selected_row < 0:
-                QMessageBox.warning(
+        first_name = self.firstName.text().strip()
+        last_name = self.lastName.text().strip()
+        email = self.email.text().strip()
+
+        if not all([first_name, last_name, email]):
+            QMessageBox.warning(
+                self,
+                "Validation Error",
+                "Please fill in all required fields."
+            )
+            return
+
+        record = self.model.record(selected_row)
+
+        record.setValue("first_name", first_name)
+        record.setValue("last_name", last_name)
+        record.setValue("state", self.state.text().strip())
+        record.setValue("city", self.city.text().strip())
+        record.setValue("email", email)
+
+        if self.model.setRecord(selected_row, record):
+            if self.model.submitAll():
+                self.model.select()
+                self.clear_form_info()
+
+                QMessageBox.information(
                     self,
-                    "Update Error",
-                    "Please select a student first."
+                    "Success",
+                    "Student updated successfully!"
                 )
-                return
-
-            fields = [
-                self.studentId,
-                self.firstName,
-                self.lastName,
-                self.email,
-                self.city,
-                self.state
-            ]
-
-            if not all(field.text().strip() for field in fields[:4]):
-                QMessageBox.warning(
-                    self,
-                    "Validation Error",
-                    "Please fill in all required fields."
-                )
-                return
-
-            for column, field in enumerate(fields):
-                self.model.setData(
-                    self.model.index(selected_row, column),
-                    field.text().strip()
-                )
-
-            self.clear_form_info()
+            else:
+                error = self.model.lastError().text()
+                self.model.revertAll()
+                QMessageBox.warning(self, "Database Error", error)
+        else:
+            QMessageBox.warning(
+                self,
+                "Database Error",
+                self.model.lastError().text()
+            )
 
     def select_info(self):
         selected_row = self.result_table.currentIndex().row()
@@ -196,17 +215,21 @@ class MainWindow(QWidget):
                 "Please select a student first."
             )
             return
+        record = self.model.record(selected_row)
 
-        self.studentId.setText(self.model.item(selected_row, 0).text())
-        self.firstName.setText(self.model.item(selected_row, 1).text())
-        self.lastName.setText(self.model.item(selected_row, 2).text())
-        self.email.setText(self.model.item(selected_row, 3).text())
-        self.city.setText(self.model.item(selected_row, 4).text())
-        self.state.setText(self.model.item(selected_row, 5).text())
+        self.studentId.setText(str(record.value("id")))
+        self.firstName.setText(record.value("first_name") or "")
+        self.lastName.setText(record.value("last_name") or "")
+        self.state.setText(record.value("state") or "")
+        self.city.setText(record.value("city") or "")
+        self.email.setText(record.value("email") or "")
 
     def delete_info(self):
+
+        # Get the row number of the currently selected student
         selected_row = self.result_table.currentIndex().row()
 
+        # If no row is selected, display a warning and stop
         if selected_row < 0:
             QMessageBox.warning(
                 self,
@@ -215,6 +238,7 @@ class MainWindow(QWidget):
             )
             return
 
+        # Ask the user to confirm before deleting the record
         reply = QMessageBox.question(
             self,
             "Confirm Delete",
@@ -223,9 +247,49 @@ class MainWindow(QWidget):
             QMessageBox.StandardButton.No
         )
 
-        if reply == QMessageBox.StandardButton.Yes:
-            self.model.removeRow(selected_row)
+        # Stop if the user chooses No or closes the dialog
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        # Request deletion of the selected row from the model
+        if not self.model.removeRow(selected_row):
+            # Display the database error if deletion cannot be prepared
+            QMessageBox.warning(
+                self,
+                "Database Error",
+                self.model.lastError().text()
+            )
+            return
+
+        # Submit the pending deletion to SQLite
+        if self.model.submitAll():
+
+            # Reload the table data from the database
+            self.model.select()
+
+            # Clear the student information fields
             self.clear_form_info()
+
+            # Inform the user that deletion succeeded
+            QMessageBox.information(
+                self,
+                "Success",
+                "Student deleted successfully!"
+            )
+
+        else:
+            # Save the error message before reverting changes
+            error = self.model.lastError().text()
+
+            # Cancel pending changes in the model
+            self.model.revertAll()
+
+            # Display the database error
+            QMessageBox.warning(
+                self,
+                "Database Error",
+                error
+            )
 
 
 
