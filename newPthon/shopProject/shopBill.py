@@ -28,6 +28,15 @@ class MainUi(QWidget):
         self.ui.add_btn.clicked.connect(
             self.controller.add_invoice
         )
+        # Connect the table click signal to select_invoice().
+        self.ui.result_table.clicked.connect(
+            self.controller.select_invoice
+        )
+
+        # Connect the Clear button to our controller.
+        self.ui.clear_btn.clicked.connect(
+            self.controller.clear_fields
+        )
 
 
 if __name__ == "__main__":

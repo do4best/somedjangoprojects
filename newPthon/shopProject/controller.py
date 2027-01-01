@@ -4,6 +4,9 @@
 from PyQt6.QtWidgets import QMessageBox
 # Import our database insertion function.
 from database import insert_invoice
+from PyQt6.QtCore import QModelIndex
+from PyQt6.QtSql import QSqlRecord
+
 
 class InvoiceController:
 
@@ -15,6 +18,8 @@ class InvoiceController:
 
         # Store a reference to our SQLite table model.
         self.model = model
+        # Remember the invoice currently selected for editing.
+        self.selected_id: int | None = None
 
     # Called when the user clicks the Add button.
     def add_invoice(self):
@@ -62,7 +67,7 @@ class InvoiceController:
         print("Rate:", rate)
         print("Total:", total)
         # Save the validated invoice information into SQLite.
-        success = insert_invoice(
+        success:bool = insert_invoice(
             invoice,
             item,
             make,
@@ -93,9 +98,30 @@ class InvoiceController:
                 "Unable to save the invoice."
             )
 
-    # Select an existing invoice record.
-    def select_invoice(self):
-        pass
+    def select_invoice(self, index: QModelIndex) -> None:
+
+        # Get the row number of the clicked cell.
+        row: int = index.row()
+
+        # Retrieve the database record.
+        record: QSqlRecord = self.model.record(row)
+
+        # Store the unique database ID.
+        self.selected_id = int(record.value("Id"))
+
+        # Display the selected values in our input fields.
+        self.ui.edit_id.setText(str(record.value("invoice")))
+        self.ui.first_edit.setText(str(record.value("item")))
+        self.ui.last_edit.setText(str(record.value("make")))
+        # Remember which invoice the user selected.
+        self.selected_id = int(record.value("invoice"))
+
+        self.ui.area_edit.setText(str(record.value("rate")))
+        self.ui.city_edit.setText(str(record.value("item_type")))
+        self.ui.email_edit.setText(str(record.value("total")))
+        print("Selected Row:", row)
+        print("Invoice:", record.value("invoice"))
+        print("Item:", record.value("item"))
 
     # Update an existing invoice record.
     def update_invoice(self):
@@ -106,8 +132,15 @@ class InvoiceController:
         pass
 
     # Clear the input fields.
-    def clear_fields(self):
-        pass
+    def clear_fields(self) -> None:
+        # Clear all six input fields.
+        self.ui.edit_id.clear()
+        self.ui.first_edit.clear()
+        self.ui.last_edit.clear()
+
+        self.ui.area_edit.clear()
+        self.ui.city_edit.clear()
+        self.ui.email_edit.clear()
 
     # Delete an invoice record.
     def delete_invoice(self):
