@@ -37,6 +37,14 @@ class MainUi(QWidget):
         self.ui.clear_btn.clicked.connect(
             self.controller.clear_fields
         )
+        # Connect the Update button to the update_record method.
+        self.ui.update_btn.clicked.connect(self.controller.update_record)
+
+        # Connect the delete button to the update_record method.
+        self.ui.delete_btn.clicked.connect(self.controller.delete_record)
+
+        # Connect the Search button to the controller.
+        self.ui.search_btn.clicked.connect(self.controller.search_record)
 
 
 if __name__ == "__main__":

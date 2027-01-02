@@ -82,4 +82,72 @@ def insert_invoice(invoice, item, make, rate, item_type, total):
     # Record inserted successfully.
     print("Invoice saved successfully!")
     return True
+def update_invoice(
+    record_id: int,
+    invoice: str,
+    item: str,
+    make: str,
+    rate: float,
+    item_type: str,
+    total: float
+) -> bool:
 
+    # Create a query object.
+    query = QSqlQuery()
+
+    # Prepare the SQL UPDATE statement.
+    query.prepare("""
+        UPDATE invoices
+        SET Invoice = ?,
+            Item = ?,
+            Make = ?,
+            Rate = ?,
+            Type = ?,
+            Total = ?
+        WHERE Id = ?
+    """)
+
+    # Bind values in the same order as the placeholders.
+    query.addBindValue(invoice)
+    query.addBindValue(item)
+    query.addBindValue(make)
+    query.addBindValue(rate)
+    query.addBindValue(item_type)
+    query.addBindValue(total)
+
+    # Identify the exact database record to update.
+    query.addBindValue(record_id)
+
+    # Execute the SQL statement.
+    if not query.exec():
+        print("Update failed:", query.lastError().text())
+        return False
+
+    print("Invoice updated successfully!")
+    return True
+def delete_invoice(record_id: int) -> bool:
+    # Create a SQL query object.
+    query = QSqlQuery()
+
+    # Prepare the DELETE statement.
+    # WHERE ensures we target only the selected record.
+    query.prepare("""
+        DELETE FROM invoices
+        WHERE Id = ?
+    """)
+
+    # Bind the selected record's unique database ID.
+    query.addBindValue(record_id)
+
+    # Execute the DELETE statement.
+    if not query.exec():
+        print("Delete failed:", query.lastError().text())
+        return False
+
+    # Check whether a record was actually deleted.
+    if query.numRowsAffected() == 0:
+        print("No matching record found.")
+        return False
+
+    print("Invoice deleted successfully!")
+    return True
